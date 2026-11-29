@@ -6,7 +6,8 @@ import streamlit as st
 
 st.set_page_config(page_title="Generador eléctrico", page_icon="⚡", layout="wide")
 
-st.title("Simulador de generador: fem inducida")
+st.title("⚡ Simulador de generador: fem inducida")
+st.latex(r"\epsilon(t) = N\,B\,A\,\omega\,\sin(\omega t)")
 
 # Parámetros (barra lateral)
 st.sidebar.header("Parámetros del prototipo")
@@ -34,13 +35,6 @@ st.sidebar.caption(f"{f * 60:.0f} RPM")
 
 T_total = st.sidebar.slider("Tiempo simulado [s]", 0.1, 2.0, 0.5, 0.05)
 
-st.sidebar.header("Tipo de salida")
-tipo_salida = st.sidebar.radio(
-    "Conexión de la espira",
-    ["Anillos colectores (AC)", "Anillo partido (DC pulsante)"],
-)
-es_dc = tipo_salida.startswith("Anillo partido")
-
 st.sidebar.header("Gráfica comparativa")
 PARAM_VARIADO = st.sidebar.radio("Parámetro a variar", ["N", "B"], horizontal=True)
 FACTOR = st.sidebar.number_input("Factor multiplicador", min_value=1.0, value=2.0, step=0.5)
@@ -55,7 +49,6 @@ if usar_medida:
 # Cálculos
 omega = 2 * np.pi * f
 t = np.linspace(0, T_total, 2000)
-
 
 def fem(t, N, B, A, omega):
     """fem inducida instantánea (Faraday-Lenz)."""
@@ -75,29 +68,19 @@ for k in (1, FACTOR):
 fig, axs = plt.subplots(1, 2, figsize=(12, 4.5), sharey=True)
 for ax, (Nk, Bk, etiqueta), color in zip(axs, casos, ("tab:blue", "tab:red")):
     e = fem(t, Nk, Bk, A, omega)
-    if es_dc:
-        e = np.abs(e)  # el conmutador invierte la conexión cada semiciclo
     emax = fem_max(Nk, Bk, A, omega)
     ax.plot(t, e, color=color, lw=2, label=etiqueta)
     ax.axhline(emax, color="gray", ls="--", lw=1,
                label=rf"$\epsilon_{{máx}}$ = {emax:.3f} V")
-    if not es_dc:
-        ax.axhline(-emax, color="gray", ls="--", lw=1)
+    ax.axhline(-emax, color="gray", ls="--", lw=1)
     ax.set_title(f"fem inducida ({etiqueta})")
     ax.set_xlabel("Tiempo [s]")
     ax.grid(alpha=0.3)
     ax.legend(loc="upper right")
 axs[0].set_ylabel("Voltaje [V]")
-formula_tex = (r"$\epsilon(t)=NBA\omega\,|\sin(\omega t)|$" if es_dc
-               else r"$\epsilon(t)=NBA\omega\,\sin(\omega t)$")
-fig.suptitle(rf"Generador: {formula_tex}   "
+fig.suptitle(rf"Generador: $\epsilon(t)=NBA\omega\,\sin(\omega t)$   "
              rf"(A={A * 1e4:.1f} cm², f={f} Hz)")
 fig.tight_layout()
-
-if es_dc:
-    st.latex(r"\epsilon(t) = N\,B\,A\,\omega\,|\sin(\omega t)|")
-else:
-    st.latex(r"\epsilon(t) = N\,B\,A\,\omega\,\sin(\omega t)")
 
 st.pyplot(fig)
 
