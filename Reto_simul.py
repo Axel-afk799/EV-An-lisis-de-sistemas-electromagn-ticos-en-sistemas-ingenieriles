@@ -1,42 +1,65 @@
+import io
+
 import numpy as np
 import matplotlib.pyplot as plt
+import streamlit as st
 
-# parametros
-N = 50             # número de vueltas
-A = 0.03 * 0.04    # área de la espira (m^2) (ej. 3 cm x 4 cm)
-B = 0.15           # campo magnético (T)
-f = 10.0           # frecuencia de rotación (Hz)  (10 Hz = 600 RPM)
+st.set_page_config(page_title="Generador eléctrico", page_icon="⚡", layout="wide")
 
-# valor medido en tu prueba con el multímetro (pon None si aún no lo tienes)
-fem_medida = None  # (V), ej. 0.45
+st.title("⚡ Simulador de generador: fem inducida")
+st.latex(r"\epsilon(t) = N\,B\,A\,\omega\,\sin(\omega t)")
 
-# para la gráfica comparativa: se grafica el prototipo (x1) y el mismo prototipo con el parámetro elegido multiplicado por FACTOR
-PARAM_VARIADO = "N" # N o B
-FACTOR = 2
+# Parámetros (barra lateral) 
+st.sidebar.header("Parámetros del prototipo")
 
-T_total = 0.5       # tiempo simulado (s)
-# fin de parametros
+N = st.sidebar.number_input("Número de vueltas (N)", min_value=1, value=50, step=1)
 
+st.sidebar.subheader("Área de la espira")
+lado_a = st.sidebar.number_input("Lado 1 [cm]", min_value=0.1, value=3.0, step=0.1)
+lado_b = st.sidebar.number_input("Lado 2 [cm]", min_value=0.1, value=4.0, step=0.1)
+A = (lado_a / 100) * (lado_b / 100)  # m²
+
+B = st.sidebar.number_input("Campo magnético B [T]", min_value=0.001, value=0.15,
+                            step=0.01, format="%.3f")
+f = st.sidebar.number_input("Frecuencia de rotación [Hz]", min_value=0.1, value=10.0,
+                            step=0.5)
+st.sidebar.caption(f"{f * 60:.0f} RPM")
+
+T_total = st.sidebar.slider("Tiempo simulado [s]", 0.1, 2.0, 0.5, 0.05)
+
+st.sidebar.header("Gráfica comparativa")
+PARAM_VARIADO = st.sidebar.radio("Parámetro a variar", ["N", "B"], horizontal=True)
+FACTOR = st.sidebar.number_input("Factor multiplicador", min_value=1.0, value=2.0, step=0.5)
+
+st.sidebar.header("Medición experimental")
+usar_medida = st.sidebar.checkbox("Tengo un valor medido con el multímetro")
+fem_medida = None
+if usar_medida:
+    fem_medida = st.sidebar.number_input("fem medida [V]", min_value=0.0, value=0.45,
+                                         step=0.01, format="%.4f")
+
+# Cálculos
 omega = 2 * np.pi * f
 t = np.linspace(0, T_total, 2000)
+
 
 def fem(t, N, B, A, omega):
     """fem inducida instantánea (Faraday-Lenz)."""
     return N * B * A * omega * np.sin(omega * t)
 
+
 def fem_max(N, B, A, omega):
     return N * B * A * omega
 
-# casos a comparar, derivados del mismo conjunto de parámetros
+
 casos = []
 for k in (1, FACTOR):
     Nk = N * k if PARAM_VARIADO == "N" else N
     Bk = B * k if PARAM_VARIADO == "B" else B
-    etiqueta = (f"N = {Nk} vueltas" if PARAM_VARIADO == "N"
-                else f"B = {Bk:.2f} T")
+    etiqueta = (f"N = {Nk:g} vueltas" if PARAM_VARIADO == "N" else f"B = {Bk:.2f} T")
     casos.append((Nk, Bk, etiqueta))
 
-# voltaje vs. tiempo 
+# Gráfica 
 fig, axs = plt.subplots(1, 2, figsize=(12, 4.5), sharey=True)
 for ax, (Nk, Bk, etiqueta), color in zip(axs, casos, ("tab:blue", "tab:red")):
     e = fem(t, Nk, Bk, A, omega)
@@ -51,20 +74,29 @@ for ax, (Nk, Bk, etiqueta), color in zip(axs, casos, ("tab:blue", "tab:red")):
     ax.legend(loc="upper right")
 axs[0].set_ylabel("Voltaje [V]")
 fig.suptitle(rf"Generador: $\epsilon(t)=NBA\omega\,\sin(\omega t)$   "
-             rf"(A={A*1e4:.1f} cm², f={f} Hz)")
+             rf"(A={A * 1e4:.1f} cm², f={f} Hz)")
 fig.tight_layout()
-fig.savefig("grafica_voltaje_vs_tiempo.png", dpi=200)
 
-# teoría vs experimento 
+st.pyplot(fig)
+
+buf = io.BytesIO()
+fig.savefig(buf, format="png", dpi=200)
+st.download_button("⬇️ Descargar gráfica (PNG)", data=buf.getvalue(),
+                   file_name="grafica_voltaje_vs_tiempo.png", mime="image/png")
+plt.close(fig)
+
+# Teoría vs experimento
+st.subheader("Teoría vs. experimento")
 teo = fem_max(N, B, A, omega)
-print("=" * 55)
-print(f"ω = 2πf = {omega:.2f} rad/s")
-print(f"fem máxima teórica (prototipo): {teo:.4f} V")
+
+c1, c2, c3 = st.columns(3)
+c1.metric("ω = 2πf", f"{omega:.2f} rad/s")
+c2.metric("fem máxima teórica", f"{teo:.4f} V")
+
 if fem_medida is not None:
     err = abs(teo - fem_medida) / teo * 100
-    print(f"fem medida: {fem_medida:.4f} V  |  error relativo: {err:.1f} %")
+    c3.metric("Error relativo", f"{err:.1f} %",
+              delta=f"{fem_medida - teo:+.4f} V vs. teórica", delta_color="off")
 else:
-    print("Aún no hay valor medido: escribe 'fem_medida' para calcular el error.")
-print("=" * 55)
-
-plt.show()
+    c3.metric("Error relativo", "—")
+    st.info("Activa la casilla de medición en la barra lateral para calcular el error.")
