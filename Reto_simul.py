@@ -9,15 +9,23 @@ st.set_page_config(page_title="Generador eléctrico", page_icon="⚡", layout="w
 st.title("Simulador de generador: fem inducida")
 st.latex(r"\epsilon(t) = N\,B\,A\,\omega\,\sin(\omega t)")
 
-# Parámetros (barra lateral) 
+# Parámetros (barra lateral)
 st.sidebar.header("Parámetros del prototipo")
 
 N = st.sidebar.number_input("Número de vueltas (N)", min_value=1, value=50, step=1)
 
 st.sidebar.subheader("Área de la espira")
-lado_a = st.sidebar.number_input("Lado 1 [cm]", min_value=0.1, value=3.0, step=0.1)
-lado_b = st.sidebar.number_input("Lado 2 [cm]", min_value=0.1, value=4.0, step=0.1)
-A = (lado_a / 100) * (lado_b / 100)  # m²
+modo_area = st.sidebar.radio("Cómo ingresar el área", ["Por lados", "Área directa"],
+                             horizontal=True)
+if modo_area == "Por lados":
+    lado_a = st.sidebar.number_input("Lado 1 [cm]", min_value=0.1, value=3.0, step=0.1)
+    lado_b = st.sidebar.number_input("Lado 2 [cm]", min_value=0.1, value=4.0, step=0.1)
+    A = (lado_a / 100) * (lado_b / 100)  # m²
+else:
+    area_cm2 = st.sidebar.number_input("Área [cm²]", min_value=0.01, value=12.0,
+                                       step=0.5, format="%.2f")
+    A = area_cm2 / 1e4  # m²
+st.sidebar.caption(f"Área usada: {A * 1e4:.2f} cm² = {A:.6f} m²")
 
 B = st.sidebar.number_input("Campo magnético B [T]", min_value=0.001, value=0.15,
                             step=0.01, format="%.3f")
@@ -42,15 +50,12 @@ if usar_medida:
 omega = 2 * np.pi * f
 t = np.linspace(0, T_total, 2000)
 
-
 def fem(t, N, B, A, omega):
     """fem inducida instantánea (Faraday-Lenz)."""
     return N * B * A * omega * np.sin(omega * t)
 
-
 def fem_max(N, B, A, omega):
     return N * B * A * omega
-
 
 casos = []
 for k in (1, FACTOR):
@@ -59,7 +64,7 @@ for k in (1, FACTOR):
     etiqueta = (f"N = {Nk:g} vueltas" if PARAM_VARIADO == "N" else f"B = {Bk:.2f} T")
     casos.append((Nk, Bk, etiqueta))
 
-# Gráfica 
+# Gráfica
 fig, axs = plt.subplots(1, 2, figsize=(12, 4.5), sharey=True)
 for ax, (Nk, Bk, etiqueta), color in zip(axs, casos, ("tab:blue", "tab:red")):
     e = fem(t, Nk, Bk, A, omega)
