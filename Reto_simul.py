@@ -71,7 +71,7 @@ for k in (1, FACTOR):
     etiqueta = (f"N = {Nk:g} vueltas" if PARAM_VARIADO == "N" else f"B = {Bk:.2f} T")
     casos.append((Nk, Bk, etiqueta))
 
-#  Gráfica
+# Gráfica
 fig, axs = plt.subplots(1, 2, figsize=(12, 4.5), sharey=True)
 for ax, (Nk, Bk, etiqueta), color in zip(axs, casos, ("tab:blue", "tab:red")):
     e = fem(t, Nk, Bk, A, omega)
@@ -110,6 +110,7 @@ plt.close(fig)
 # Teoría vs experimento
 st.subheader("Teoría vs. experimento")
 teo = fem_max(N, B, A, omega)
+
 c1, c2, c3 = st.columns(3)
 c1.metric("ω = 2πf", f"{omega:.2f} rad/s")
 c2.metric("fem máxima teórica", f"{teo:.4f} V")
