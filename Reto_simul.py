@@ -68,7 +68,7 @@ casos = []
 for k in (1, FACTOR):
     Nk = N * k if PARAM_VARIADO == "N" else N
     Bk = B * k if PARAM_VARIADO == "B" else B
-    etiqueta = (f"N = {Nk:g} vueltas" if PARAM_VARIADO == "N" else f"B = {Bk:.2f} T")
+    etiqueta = (f"N = {Nk:g} vueltas" if PARAM_VARIADO == "N" else f"B = {Bk:g} T")
     casos.append((Nk, Bk, etiqueta))
 
 # Gráfica
