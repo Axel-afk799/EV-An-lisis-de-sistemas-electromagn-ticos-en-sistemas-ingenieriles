@@ -6,7 +6,7 @@ import streamlit as st
 
 st.set_page_config(page_title="Generador eléctrico", page_icon="⚡", layout="wide")
 
-st.title("⚡ Simulador de generador: fem inducida")
+st.title("Simulador de generador: fem inducida")
 st.latex(r"\epsilon(t) = N\,B\,A\,\omega\,\sin(\omega t)")
 
 # Parámetros (barra lateral) 
